@@ -202,14 +202,41 @@ export const providers: Provider[] = [
   },
 ]
 
-export const neighborhoods = [
-  'Pinheiros, São Paulo',
-  'Moema, São Paulo',
-  'Vila Madalena, São Paulo',
-  'Butantã, São Paulo',
-  'Perdizes, São Paulo',
-  'Lapa, São Paulo',
+export type Neighborhood = { name: string; lat: number; lng: number }
+
+export const neighborhoodAreas: Neighborhood[] = [
+  { name: 'Pinheiros, São Paulo', lat: -23.5648, lng: -46.6531 },
+  { name: 'Moema, São Paulo', lat: -23.601, lng: -46.665 },
+  { name: 'Vila Madalena, São Paulo', lat: -23.554, lng: -46.6903 },
+  { name: 'Butantã, São Paulo', lat: -23.575, lng: -46.707 },
+  { name: 'Perdizes, São Paulo', lat: -23.539, lng: -46.674 },
+  { name: 'Lapa, São Paulo', lat: -23.522, lng: -46.699 },
 ]
+
+export const neighborhoods = neighborhoodAreas.map((n) => n.name)
+
+function distanceKm(aLat: number, aLng: number, bLat: number, bLng: number) {
+  const toRad = (deg: number) => (deg * Math.PI) / 180
+  const dLat = toRad(bLat - aLat)
+  const dLng = toRad(bLng - aLng)
+  const h =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(aLat)) * Math.cos(toRad(bLat)) * Math.sin(dLng / 2) ** 2
+  return 2 * 6371 * Math.asin(Math.sqrt(h))
+}
+
+export function nearestNeighborhood(lat: number, lng: number): Neighborhood | null {
+  let best: Neighborhood | null = null
+  let bestKm = Number.POSITIVE_INFINITY
+  for (const area of neighborhoodAreas) {
+    const km = distanceKm(lat, lng, area.lat, area.lng)
+    if (km < bestKm) {
+      bestKm = km
+      best = area
+    }
+  }
+  return best
+}
 
 export type QuoteStatus = 'respondido' | 'agendada' | 'aguardando'
 export type ContactChannel = 'whatsapp' | 'ligacao' | 'mensagem'
