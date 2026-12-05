@@ -5,10 +5,11 @@ import { cn } from '@/lib/utils'
 
 type ProviderCardProps = {
   provider: Provider
+  distance?: string
   onContact: (provider: Provider) => void
 }
 
-export function ProviderCard({ provider, onContact }: ProviderCardProps) {
+export function ProviderCard({ provider, distance, onContact }: ProviderCardProps) {
   const isCompany = provider.kind === 'empresa'
 
   return (
@@ -51,6 +52,15 @@ export function ProviderCard({ provider, onContact }: ProviderCardProps) {
           <p className="font-mono text-mono-sm tabular-nums text-foreground">
             {provider.phone} · {provider.area}
           </p>
+          {distance && (
+            <p className="inline-flex items-center gap-1 text-label-sm text-primary">
+              <Icon name="near_me" size={14} />
+              <span>
+                <span className="sr-only">Distância: </span>
+                {distance} de você
+              </span>
+            </p>
+          )}
         </div>
         <footer className="flex items-center justify-between gap-2 border-t border-border pt-2">
           <span

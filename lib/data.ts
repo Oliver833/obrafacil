@@ -202,14 +202,27 @@ export const providers: Provider[] = [
   },
 ]
 
-export const neighborhoods = [
-  'Pinheiros, São Paulo',
-  'Moema, São Paulo',
-  'Vila Madalena, São Paulo',
-  'Butantã, São Paulo',
-  'Perdizes, São Paulo',
-  'Lapa, São Paulo',
-]
+export type Coords = { lat: number; lng: number }
+
+export const neighborhoodCoords: Record<string, Coords> = {
+  'Pinheiros, São Paulo': { lat: -23.5614, lng: -46.6826 },
+  'Moema, São Paulo': { lat: -23.6006, lng: -46.665 },
+  'Vila Madalena, São Paulo': { lat: -23.5537, lng: -46.6907 },
+  'Butantã, São Paulo': { lat: -23.5717, lng: -46.7081 },
+  'Perdizes, São Paulo': { lat: -23.5367, lng: -46.678 },
+  'Lapa, São Paulo': { lat: -23.5255, lng: -46.704 },
+}
+
+export const neighborhoods = Object.keys(neighborhoodCoords)
+
+export const providerCoords: Record<string, Coords> = {
+  'camila-rocha': { lat: -23.565, lng: -46.687 },
+  'marcos-oliveira': { lat: -23.603, lng: -46.662 },
+  'construtora-paulista': { lat: -23.559, lng: -46.679 },
+  hidrofacil: { lat: -23.542, lng: -46.701 },
+  'telhados-sul': { lat: -23.572, lng: -46.715 },
+  'rafael-gesso': { lat: -23.551, lng: -46.693 },
+}
 
 export type QuoteStatus = 'respondido' | 'agendada' | 'aguardando'
 export type ContactChannel = 'whatsapp' | 'ligacao' | 'mensagem'

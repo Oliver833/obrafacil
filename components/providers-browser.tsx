@@ -9,12 +9,15 @@ import { LocationPicker } from '@/components/location-picker'
 import { ProviderCard } from '@/components/provider-card'
 import {
   categories,
+  providerCoords,
   providers,
   type CategoryId,
   type PropertyType,
   type Provider,
   type ProviderKind,
 } from '@/lib/data'
+import { distanceKm, formatDistance } from '@/lib/geo'
+import { useLocation } from '@/lib/stores'
 import { cn } from '@/lib/utils'
 
 type ProvidersBrowserProps = {
@@ -40,16 +43,24 @@ export function ProvidersBrowser({ initialCategory, property }: ProvidersBrowser
   const [contactOpen, setContactOpen] = useState(false)
   const [selected, setSelected] = useState<Provider | null>(null)
 
+  const { coords, source } = useLocation()
+
   const results = useMemo(() => {
     const q = normalize(query.trim())
-    return providers.filter((p) => {
-      if (category && !p.categories.includes(category)) return false
-      if (kind !== 'todos' && p.kind !== kind) return false
-      if (activeProperty && !p.serves.includes(activeProperty)) return false
-      if (!q) return true
-      return normalize(`${p.name} ${p.specialty} ${p.description} ${p.area}`).includes(q)
-    })
-  }, [query, category, kind, activeProperty])
+    return providers
+      .filter((p) => {
+        if (category && !p.categories.includes(category)) return false
+        if (kind !== 'todos' && p.kind !== kind) return false
+        if (activeProperty && !p.serves.includes(activeProperty)) return false
+        if (!q) return true
+        return normalize(`${p.name} ${p.specialty} ${p.description} ${p.area}`).includes(q)
+      })
+      .map((p) => ({
+        provider: p,
+        distance: providerCoords[p.id] ? distanceKm(coords, providerCoords[p.id]) : Infinity,
+      }))
+      .sort((a, b) => a.distance - b.distance)
+  }, [query, category, kind, activeProperty, coords])
 
   const categoryLabel = categories.find((c) => c.id === category)?.label
 
@@ -156,6 +167,10 @@ export function ProvidersBrowser({ initialCategory, property }: ProvidersBrowser
                 </button>
               ))}
             </div>
+            <span className="inline-flex items-center gap-1 text-label-sm text-muted-foreground">
+              <Icon name={source === 'device' ? 'my_location' : 'near_me'} size={14} className="text-primary" />
+              {source === 'device' ? 'Mais próximos de você' : 'Mais próximos do bairro'}
+            </span>
             {activeProperty && (
               <button
                 type="button"
@@ -173,8 +188,13 @@ export function ProvidersBrowser({ initialCategory, property }: ProvidersBrowser
 
         {results.length > 0 ? (
           <div className="grid grid-cols-1 gap-4">
-            {results.map((provider) => (
-              <ProviderCard key={provider.id} provider={provider} onContact={openContact} />
+            {results.map(({ provider, distance }) => (
+              <ProviderCard
+                key={provider.id}
+                provider={provider}
+                distance={Number.isFinite(distance) ? formatDistance(distance) : undefined}
+                onContact={openContact}
+              />
             ))}
           </div>
         ) : (
