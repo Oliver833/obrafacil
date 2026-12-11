@@ -1,8 +1,9 @@
 'use client'
 
-import { useCallback, useEffect, useRef } from 'react'
+import { useCallback, useEffect } from 'react'
 import useSWR from 'swr'
 import {
+  distanceKm,
   initialQuotes,
   neighborhoods,
   nearestNeighborhood,
@@ -19,6 +20,30 @@ const defaultGpsState: GpsState = {
   status: 'idle',
   accuracy: null,
   errorMessage: null,
+}
+
+// O rastreamento vive no módulo: não é cancelado ao trocar de página.
+let watchId: number | null = null
+let autoTried = false
+let lastGeocoded: { lat: number; lng: number } | null = null
+
+// Distância máxima para considerar que o usuário está "dentro" de um bairro conhecido.
+const KNOWN_AREA_RADIUS_KM = 25
+
+async function reverseGeocode(lat: number, lng: number): Promise<string | null> {
+  try {
+    const res = await fetch(
+      `https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=16&accept-language=pt-BR&lat=${lat}&lon=${lng}`,
+    )
+    if (!res.ok) return null
+    const address = (await res.json()).address ?? {}
+    const bairro = address.suburb || address.neighbourhood || address.quarter || address.city_district
+    const cidade = address.city || address.town || address.municipality || address.village
+    if (bairro && cidade) return `${bairro}, ${cidade}`
+    return cidade || bairro || null
+  } catch {
+    return null
+  }
 }
 
 export function useQuotes() {
@@ -43,60 +68,62 @@ export function useLocation() {
     null,
     { fallbackData: defaultGpsState },
   )
-  const watchIdRef = useRef<number | null>(null)
-  const setGpsRef = useRef(setGps)
-  setGpsRef.current = setGps
 
   const stopWatching = useCallback(() => {
-    if (watchIdRef.current !== null && typeof navigator !== 'undefined' && navigator.geolocation) {
-      navigator.geolocation.clearWatch(watchIdRef.current)
+    if (watchId !== null && typeof navigator !== 'undefined' && navigator.geolocation) {
+      navigator.geolocation.clearWatch(watchId)
     }
-    watchIdRef.current = null
+    watchId = null
   }, [])
 
   const startWatching = useCallback(() => {
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
-      setGpsRef.current({ ...defaultGpsState, status: 'unsupported' }, { revalidate: false })
+      setGps({ ...defaultGpsState, status: 'unsupported' }, { revalidate: false })
       return
     }
     stopWatching()
-    setGpsRef.current(
-      { ...defaultGpsState, status: 'locating' },
-      { revalidate: false },
-    )
+    setGps({ ...defaultGpsState, status: 'locating' }, { revalidate: false })
     const geolocation = navigator.geolocation
+
     const fail = (code: number) => {
-      watchIdRef.current = null
-      if (code === geolocation.PERMISSION_DENIED) {
-        setGpsRef.current(
-          { status: 'denied', accuracy: null, errorMessage: null },
-          { revalidate: false },
-        )
+      watchId = null
+      if (code === 1 /* PERMISSION_DENIED */) {
+        setGps({ status: 'denied', accuracy: null, errorMessage: null }, { revalidate: false })
         return
       }
-      setGpsRef.current(
+      setGps(
         {
           status: 'error',
           accuracy: null,
           errorMessage:
-            code === geolocation.POSITION_UNAVAILABLE
+            code === 2 /* POSITION_UNAVAILABLE */
               ? 'Não foi possível obter sua localização agora.'
               : 'A busca demorou demais. Tente novamente.',
         },
         { revalidate: false },
       )
     }
+
     try {
-      watchIdRef.current = geolocation.watchPosition(
-        (pos) => {
-          const area = nearestNeighborhood(pos.coords.latitude, pos.coords.longitude)
-          if (area) {
-            setLocation(area.name, { revalidate: false })
-          }
-          setGpsRef.current(
-            { status: 'tracking', accuracy: Math.round(pos.coords.accuracy), errorMessage: null },
+      watchId = geolocation.watchPosition(
+        async (pos) => {
+          const { latitude: lat, longitude: lng, accuracy } = pos.coords
+          setGps(
+            { status: 'tracking', accuracy: Math.round(accuracy), errorMessage: null },
             { revalidate: false },
           )
+
+          const area = nearestNeighborhood(lat, lng)
+          if (area && distanceKm(lat, lng, area.lat, area.lng) <= KNOWN_AREA_RADIUS_KM) {
+            setLocation(area.name, { revalidate: false })
+            return
+          }
+
+          // Fora dos bairros conhecidos: descobre o nome real (só se andou mais de ~300 m).
+          if (lastGeocoded && distanceKm(lat, lng, lastGeocoded.lat, lastGeocoded.lng) < 0.3) return
+          lastGeocoded = { lat, lng }
+          const name = await reverseGeocode(lat, lng)
+          setLocation(name ?? 'Sua localização atual', { revalidate: false })
         },
         (err) => fail(err.code),
         { enableHighAccuracy: true, maximumAge: 30000, timeout: 20000 },
@@ -104,7 +131,7 @@ export function useLocation() {
     } catch {
       fail(0)
     }
-  }, [setLocation, stopWatching])
+  }, [setGps, setLocation, stopWatching])
 
   const useGps = useCallback(() => {
     startWatching()
@@ -112,16 +139,29 @@ export function useLocation() {
 
   const useManual = useCallback(() => {
     stopWatching()
-    setGpsRef.current(defaultGpsState, { revalidate: false })
-  }, [stopWatching])
+    lastGeocoded = null
+    setGps(defaultGpsState, { revalidate: false })
+  }, [setGps, stopWatching])
 
+  // Liga sozinho na primeira abertura, a menos que a permissão já esteja bloqueada.
   useEffect(() => {
-    return () => {
-      if (watchIdRef.current !== null && navigator.geolocation) {
-        navigator.geolocation.clearWatch(watchIdRef.current)
-      }
+    if (autoTried || typeof navigator === 'undefined') return
+    autoTried = true
+    if (navigator.permissions?.query) {
+      navigator.permissions
+        .query({ name: 'geolocation' })
+        .then((status) => {
+          if (status.state === 'denied') {
+            setGps({ ...defaultGpsState, status: 'denied' }, { revalidate: false })
+          } else {
+            startWatching()
+          }
+        })
+        .catch(startWatching)
+    } else {
+      startWatching()
     }
-  }, [])
+  }, [startWatching, setGps])
 
   return {
     location: location ?? neighborhoods[0],
