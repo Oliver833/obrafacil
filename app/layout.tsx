@@ -1,6 +1,7 @@
 import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
 import { Inter, JetBrains_Mono, Plus_Jakarta_Sans } from 'next/font/google'
+import { LocationTracker } from '@/components/location-tracker'
 import { ServiceWorkerRegister } from '@/components/service-worker-register'
 import './globals.css'
 
@@ -66,6 +67,7 @@ export default function RootLayout({
       </head>
       <body className="font-sans antialiased">
         {children}
+        <LocationTracker />
         <ServiceWorkerRegister />
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>

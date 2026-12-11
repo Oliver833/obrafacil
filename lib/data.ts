@@ -215,7 +215,7 @@ export const neighborhoodAreas: Neighborhood[] = [
 
 export const neighborhoods = neighborhoodAreas.map((n) => n.name)
 
-function distanceKm(aLat: number, aLng: number, bLat: number, bLng: number) {
+export function distanceKm(aLat: number, aLng: number, bLat: number, bLng: number) {
   const toRad = (deg: number) => (deg * Math.PI) / 180
   const dLat = toRad(bLat - aLat)
   const dLng = toRad(bLng - aLng)
