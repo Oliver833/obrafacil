@@ -13,15 +13,17 @@ export function ProviderCard({ provider, onContact }: ProviderCardProps) {
 
   return (
     <article className="flex h-full flex-col overflow-hidden rounded-lg border border-border bg-surface">
-      <div className="relative h-44 w-full">
-        <Image
-          src={provider.image}
-          alt={provider.imageAlt}
-          fill
-          sizes="(max-width: 448px) 100vw, 448px"
-          className="object-cover"
-        />
-      </div>
+      {provider.image ? (
+        <div className="relative h-44 w-full">
+          <Image
+            src={provider.image}
+            alt={provider.imageAlt}
+            fill
+            sizes="(max-width: 448px) 100vw, 448px"
+            className="object-cover"
+          />
+        </div>
+      ) : null}
       <div className="flex flex-1 flex-col justify-between gap-4 p-4">
         <header className="flex flex-col items-start gap-1">
           <div className="flex w-full items-center justify-between gap-1">
@@ -35,11 +37,13 @@ export function ProviderCard({ provider, onContact }: ProviderCardProps) {
             >
               {isCompany ? 'Empresa' : 'Autônomo'}
             </span>
-            <span className="inline-flex items-center gap-1 font-mono text-mono-sm tabular-nums text-secondary">
-              <span className="sr-only">Avaliação </span>
-              {provider.rating}
-              <Icon name="star" size={14} filled />
-            </span>
+            {provider.rating && (
+              <span className="inline-flex items-center gap-1 font-mono text-mono-sm tabular-nums text-secondary">
+                <span className="sr-only">Avaliação </span>
+                {provider.rating}
+                <Icon name="star" size={14} filled />
+              </span>
+            )}
           </div>
           <div className="w-full">
             <h3 className="font-display text-title text-foreground">{provider.name}</h3>
@@ -49,7 +53,7 @@ export function ProviderCard({ provider, onContact }: ProviderCardProps) {
         <div className="flex flex-col gap-1">
           <p className="text-pretty text-body text-muted-foreground">{provider.description}</p>
           <p className="font-mono text-mono-sm tabular-nums text-foreground">
-            {provider.phone} · {provider.area}
+            {[provider.phone || 'Telefone não informado', provider.area].filter(Boolean).join(' · ')}
           </p>
         </div>
         <footer className="flex items-center justify-between gap-2 border-t border-border pt-2">

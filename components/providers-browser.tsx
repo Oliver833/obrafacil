@@ -1,15 +1,15 @@
 'use client'
 
 import Link from 'next/link'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { AppHeader } from '@/components/app-header'
 import { ContactSheet } from '@/components/contact-sheet'
 import { Icon } from '@/components/icon'
 import { LocationPicker } from '@/components/location-picker'
 import { ProviderCard } from '@/components/provider-card'
+import { useLocation } from '@/lib/stores'
 import {
   categories,
-  providers,
   type CategoryId,
   type PropertyType,
   type Provider,
@@ -39,6 +39,42 @@ export function ProvidersBrowser({ initialCategory, property }: ProvidersBrowser
   const [activeProperty, setActiveProperty] = useState<PropertyType | null>(property)
   const [contactOpen, setContactOpen] = useState(false)
   const [selected, setSelected] = useState<Provider | null>(null)
+  const [providers, setProviders] = useState<Provider[]>([])
+  const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const [radiusKm, setRadiusKm] = useState<number | null>(null)
+  const [reloadKey, setReloadKey] = useState(0)
+
+  const { coords, location } = useLocation()
+  // Arredonda (~1 km) para não refazer a busca a cada pequena mudança do GPS.
+  const lat = Math.round(coords.lat * 100) / 100
+  const lng = Math.round(coords.lng * 100) / 100
+
+  useEffect(() => {
+    const controller = new AbortController()
+    setLoading(true)
+    setLoadError(null)
+    const params = new URLSearchParams({ lat: String(lat), lng: String(lng) })
+    if (category) params.set('categoria', category)
+
+    fetch(`/api/empresas?${params}`, { signal: controller.signal })
+      .then(async (res) => {
+        const data = await res.json()
+        if (!res.ok) throw new Error(data.error ?? 'Erro ao buscar profissionais.')
+        setProviders(data.providers ?? [])
+        setRadiusKm(data.radiusKm ?? null)
+      })
+      .catch((err) => {
+        if (err.name === 'AbortError') return
+        setProviders([])
+        setLoadError(err.message || 'Erro ao buscar profissionais.')
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false)
+      })
+
+    return () => controller.abort()
+  }, [lat, lng, category, reloadKey])
 
   const results = useMemo(() => {
     const q = normalize(query.trim())
@@ -49,7 +85,7 @@ export function ProvidersBrowser({ initialCategory, property }: ProvidersBrowser
       if (!q) return true
       return normalize(`${p.name} ${p.specialty} ${p.description} ${p.area}`).includes(q)
     })
-  }, [query, category, kind, activeProperty])
+  }, [providers, query, category, kind, activeProperty])
 
   const categoryLabel = categories.find((c) => c.id === category)?.label
 
@@ -171,12 +207,37 @@ export function ProvidersBrowser({ initialCategory, property }: ProvidersBrowser
           </div>
         </div>
 
-        {results.length > 0 ? (
-          <div className="grid grid-cols-1 gap-4">
-            {results.map((provider) => (
-              <ProviderCard key={provider.id} provider={provider} onContact={openContact} />
-            ))}
+        {loading ? (
+          <div role="status" className="flex flex-col items-center gap-2 py-10 text-center">
+            <Icon name="progress_activity" size={28} className="animate-spin text-primary" />
+            <p className="text-body text-muted-foreground">Buscando profissionais perto de {location}…</p>
           </div>
+        ) : loadError ? (
+          <div role="alert" className="flex flex-col items-center gap-3 rounded-lg border border-border bg-surface-low px-6 py-10 text-center">
+            <Icon name="cloud_off" size={32} className="text-outline" />
+            <p className="font-display text-title text-foreground">Não foi possível buscar agora</p>
+            <p className="text-pretty text-body text-muted-foreground">{loadError}</p>
+            <button
+              type="button"
+              onClick={() => setReloadKey((k) => k + 1)}
+              className="rounded-full bg-primary px-4 py-2 text-label text-primary-foreground hover:opacity-90"
+            >
+              Tentar novamente
+            </button>
+          </div>
+        ) : results.length > 0 ? (
+          <>
+            {radiusKm !== null && (
+              <p className="text-label-sm text-muted-foreground">
+                Mostrando resultados em até {radiusKm} km de {location}.
+              </p>
+            )}
+            <div className="grid grid-cols-1 gap-4">
+              {results.map((provider) => (
+                <ProviderCard key={provider.id} provider={provider} onContact={openContact} />
+              ))}
+            </div>
+          </>
         ) : (
           <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-border bg-surface-low px-6 py-10 text-center">
             <Icon name="search_off" size={32} className="text-outline" />
@@ -184,6 +245,9 @@ export function ProvidersBrowser({ initialCategory, property }: ProvidersBrowser
             <p className="text-pretty text-body text-muted-foreground">
               Tente outra categoria ou peça um orçamento para vários profissionais da região.
             </p>
+            <Link href="/cadastro" className="text-label text-primary underline-offset-4 hover:underline">
+              É profissional autônomo? Cadastre-se
+            </Link>
           </div>
         )}
       </main>

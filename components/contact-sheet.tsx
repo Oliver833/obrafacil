@@ -63,7 +63,7 @@ export function ContactSheet({ open, provider, serviceHint, onClose }: ContactSh
       status: 'aguardando',
       price: 'A combinar',
       message: `Pedido enviado agora. Previsão de retorno por ${reply} ainda hoje.`,
-      phone: provider?.phone ?? phone,
+      phone: provider?.phone || phone,
       channel,
     })
     setError(null)

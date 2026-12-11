@@ -5,6 +5,7 @@ import useSWR from 'swr'
 import {
   distanceKm,
   initialQuotes,
+  neighborhoodAreas,
   neighborhoods,
   nearestNeighborhood,
   type Quote,
@@ -15,6 +16,8 @@ type GpsState = {
   accuracy: number | null
   errorMessage: string | null
 }
+
+export type Coords = { lat: number; lng: number }
 
 const defaultGpsState: GpsState = {
   status: 'idle',
@@ -63,6 +66,9 @@ export function useLocation() {
     null,
     { fallbackData: neighborhoods[0] },
   )
+  const { data: coords, mutate: setCoords } = useSWR<Coords>('obrafacil:coords', null, {
+    fallbackData: { lat: neighborhoodAreas[0].lat, lng: neighborhoodAreas[0].lng },
+  })
   const { data: gps = defaultGpsState, mutate: setGps } = useSWR<GpsState>(
     'obrafacil:gps',
     null,
@@ -108,6 +114,7 @@ export function useLocation() {
       watchId = geolocation.watchPosition(
         async (pos) => {
           const { latitude: lat, longitude: lng, accuracy } = pos.coords
+          setCoords({ lat, lng }, { revalidate: false })
           setGps(
             { status: 'tracking', accuracy: Math.round(accuracy), errorMessage: null },
             { revalidate: false },
@@ -131,7 +138,7 @@ export function useLocation() {
     } catch {
       fail(0)
     }
-  }, [setGps, setLocation, stopWatching])
+  }, [setCoords, setGps, setLocation, stopWatching])
 
   const useGps = useCallback(() => {
     startWatching()
@@ -165,7 +172,12 @@ export function useLocation() {
 
   return {
     location: location ?? neighborhoods[0],
-    setLocation: (value: string) => setLocation(value, { revalidate: false }),
+    coords: coords ?? { lat: neighborhoodAreas[0].lat, lng: neighborhoodAreas[0].lng },
+    setLocation: (value: string) => {
+      setLocation(value, { revalidate: false })
+      const area = neighborhoodAreas.find((n) => n.name === value)
+      if (area) setCoords({ lat: area.lat, lng: area.lng }, { revalidate: false })
+    },
     gps,
     useGps,
     useManual,

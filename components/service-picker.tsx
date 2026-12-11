@@ -156,7 +156,18 @@ export function ServicePicker() {
         href={href}
         className="flex min-h-12 w-full items-center justify-center rounded-full bg-primary px-6 py-2 text-label text-primary-foreground transition-opacity duration-100 hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
       >
-        Ver {selectedTrade.count} {selectedTrade.name} ({propertyLabel})
+        Ver {selectedTrade.name} ({propertyLabel}) perto de você
+      </Link>
+
+      <Link
+        href="/cadastro"
+        className="flex items-center justify-between gap-4 rounded-lg border border-border bg-surface-low p-4 hover:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+      >
+        <span className="flex flex-col">
+          <span className="font-display text-title text-foreground">Você é profissional autônomo?</span>
+          <span className="text-body text-muted-foreground">Cadastre-se e receba pedidos de clientes da sua região.</span>
+        </span>
+        <Icon name="chevron_right" size={20} className="text-outline" />
       </Link>
     </main>
   )

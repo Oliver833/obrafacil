@@ -101,6 +101,10 @@ export type Provider = {
   image: string
   imageAlt: string
   serves: PropertyType[]
+  /** Distância até o usuário, quando o prestador veio de uma busca por localização. */
+  distanceKm?: number
+  /** Origem do cadastro (ex.: 'osm' = OpenStreetMap). */
+  source?: 'osm' | 'autonomo'
 }
 
 export const providers: Provider[] = [
