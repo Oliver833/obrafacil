@@ -160,7 +160,7 @@ export function ProvidersBrowser({ initialCategory, property }: ProvidersBrowser
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between gap-2">
             <h1 className="font-display text-headline-md text-foreground">
-              {categoryLabel ? `${categoryLabel} no Brasil` : 'Empresas em todo o Brasil'}
+              {categoryLabel ? `${categoryLabel} no Brasil` : 'Empresas mapeadas no Brasil'}
             </h1>
             <span className="font-mono text-mono-sm tabular-nums text-muted-foreground" aria-live="polite">
               {results.length} {results.length === 1 ? 'resultado' : 'resultados'}
@@ -208,7 +208,7 @@ export function ProvidersBrowser({ initialCategory, property }: ProvidersBrowser
         {loading ? (
           <div role="status" className="flex flex-col items-center gap-2 py-10 text-center">
             <Icon name="progress_activity" size={28} className="animate-spin text-primary" />
-            <p className="text-body text-muted-foreground">Buscando empresas em todo o Brasil e ordenando pela distância de {location}…</p>
+            <p className="text-body text-muted-foreground">Buscando empresas mapeadas no Brasil e ordenando pela distância de {location}…</p>
           </div>
         ) : loadError ? (
           <div role="alert" className="flex flex-col items-center gap-3 rounded-lg border border-border bg-surface-low px-6 py-10 text-center">
@@ -226,7 +226,7 @@ export function ProvidersBrowser({ initialCategory, property }: ProvidersBrowser
         ) : results.length > 0 ? (
           <>
             <p className="text-label-sm text-muted-foreground">
-              Empresas encontradas em todo o Brasil, da mais próxima à mais distante de {location}.
+              Empresas cadastradas no OpenStreetMap em todo o Brasil, da mais próxima à mais distante de {location}.
             </p>
             <div className="grid grid-cols-1 gap-4">
               {results.map((provider) => (
