@@ -42,13 +42,12 @@ export function ProvidersBrowser({ initialCategory, property }: ProvidersBrowser
   const [providers, setProviders] = useState<Provider[]>([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
-  const [radiusKm, setRadiusKm] = useState<number | null>(null)
   const [reloadKey, setReloadKey] = useState(0)
 
   const { coords, location } = useLocation()
-  // Arredonda (~1 km) para não refazer a busca a cada pequena mudança do GPS.
-  const lat = Math.round(coords.lat * 100) / 100
-  const lng = Math.round(coords.lng * 100) / 100
+  // Usa a coordenada exata para calcular a distância de cada empresa.
+  const lat = coords.lat
+  const lng = coords.lng
 
   useEffect(() => {
     const controller = new AbortController()
@@ -62,7 +61,6 @@ export function ProvidersBrowser({ initialCategory, property }: ProvidersBrowser
         const data = await res.json()
         if (!res.ok) throw new Error(data.error ?? 'Erro ao buscar profissionais.')
         setProviders(data.providers ?? [])
-        setRadiusKm(data.radiusKm ?? null)
       })
       .catch((err) => {
         if (err.name === 'AbortError') return
@@ -162,7 +160,7 @@ export function ProvidersBrowser({ initialCategory, property }: ProvidersBrowser
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between gap-2">
             <h1 className="font-display text-headline-md text-foreground">
-              {categoryLabel ? `${categoryLabel} na região` : 'Disponíveis na região'}
+              {categoryLabel ? `${categoryLabel} no Brasil` : 'Empresas em todo o Brasil'}
             </h1>
             <span className="font-mono text-mono-sm tabular-nums text-muted-foreground" aria-live="polite">
               {results.length} {results.length === 1 ? 'resultado' : 'resultados'}
@@ -210,7 +208,7 @@ export function ProvidersBrowser({ initialCategory, property }: ProvidersBrowser
         {loading ? (
           <div role="status" className="flex flex-col items-center gap-2 py-10 text-center">
             <Icon name="progress_activity" size={28} className="animate-spin text-primary" />
-            <p className="text-body text-muted-foreground">Buscando profissionais perto de {location}…</p>
+            <p className="text-body text-muted-foreground">Buscando empresas em todo o Brasil e ordenando pela distância de {location}…</p>
           </div>
         ) : loadError ? (
           <div role="alert" className="flex flex-col items-center gap-3 rounded-lg border border-border bg-surface-low px-6 py-10 text-center">
@@ -227,11 +225,9 @@ export function ProvidersBrowser({ initialCategory, property }: ProvidersBrowser
           </div>
         ) : results.length > 0 ? (
           <>
-            {radiusKm !== null && (
-              <p className="text-label-sm text-muted-foreground">
-                Mostrando resultados em até {radiusKm} km de {location}.
-              </p>
-            )}
+            <p className="text-label-sm text-muted-foreground">
+              Empresas encontradas em todo o Brasil, da mais próxima à mais distante de {location}.
+            </p>
             <div className="grid grid-cols-1 gap-4">
               {results.map((provider) => (
                 <ProviderCard key={provider.id} provider={provider} onContact={openContact} />
